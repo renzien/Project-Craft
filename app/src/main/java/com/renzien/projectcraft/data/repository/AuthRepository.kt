@@ -1,6 +1,8 @@
 package com.renzien.projectcraft.data.repository
 
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.renzien.projectcraft.data.model.UserProfile
 import kotlinx.coroutines.tasks.await
@@ -13,6 +15,33 @@ class AuthRepository(
         get() = auth.currentUser?.uid
 
     fun isLoggedIn(): Boolean = auth.currentUser != null
+
+    private fun friendlyAuthError(e: Exception): String {
+        if (e is FirebaseNetworkException) {
+            return "No internet connection. Please check your network and try again."
+        }
+        if (e is FirebaseAuthException) {
+            return when (e.errorCode) {
+                "ERROR_INVALID_CREDENTIAL",
+                "ERROR_WRONG_PASSWORD" ->
+                    "Incorrect email or password. Please check your details and try again."
+                "ERROR_USER_NOT_FOUND" ->
+                    "No account found with this email. Tap Create Account to join."
+                "ERROR_EMAIL_ALREADY_IN_USE" ->
+                    "This email is already registered. Please sign in instead."
+                "ERROR_INVALID_EMAIL" ->
+                    "Please enter a valid email address (e.g., name@email.com)."
+                "ERROR_WEAK_PASSWORD" ->
+                    "Password is too weak. Please use at least 6 characters."
+                "ERROR_TOO_MANY_REQUESTS" ->
+                    "Too many failed attempts. Please wait a moment and try again."
+                "ERROR_USER_DISABLED" ->
+                    "This account has been disabled. Please contact support."
+                else -> "Something went wrong. Please check your email and password."
+            }
+        }
+        return "Something went wrong. Please try again."
+    }
 
     suspend fun signUp(
         fullName: String,
@@ -38,7 +67,7 @@ class AuthRepository(
             db.collection("users").document(uid).set(profile).await()
             Result.success(profile)
         } catch (e: Exception) {
-            Result.failure(Exception(e.localizedMessage ?: "Sign up failed. Please try again."))
+            Result.failure(Exception(friendlyAuthError(e)))
         }
     }
 
@@ -55,7 +84,7 @@ class AuthRepository(
             )
             Result.success(profile)
         } catch (e: Exception) {
-            Result.failure(Exception(e.localizedMessage ?: "Invalid email or password."))
+            Result.failure(Exception(friendlyAuthError(e)))
         }
     }
 
@@ -68,12 +97,19 @@ class AuthRepository(
         }
     }
 
+    suspend fun updateActiveMode(mode: String) {
+        val uid = currentUserId ?: return
+        try {
+            db.collection("users").document(uid).update("activeMode", mode).await()
+        } catch (_: Exception) { }
+    }
+
     suspend fun sendPasswordReset(email: String): Result<Unit> {
         return try {
             auth.sendPasswordResetEmail(email.trim()).await()
             Result.success(Unit)
         } catch (e: Exception) {
-            Result.failure(Exception(e.localizedMessage ?: "Failed to send reset email."))
+            Result.failure(Exception(friendlyAuthError(e)))
         }
     }
 

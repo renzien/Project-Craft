@@ -117,4 +117,35 @@ class ProductRepository(
             // Abaikan bila offline; akan dicoba ulang saat kembali online
         }
     }
+
+    fun observeSellerProducts(sellerId: String): Flow<List<CraftProduct>> = callbackFlow {
+        val listener = productsRef
+            .whereEqualTo("sellerId", sellerId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val list = snapshot?.documents
+                    ?.mapNotNull { it.toObject(CraftProduct::class.java) }
+                    ?.sortedByDescending { it.createdAt }
+                    ?: emptyList()
+                trySend(list)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    suspend fun createListing(product: CraftProduct): Result<CraftProduct> {
+        return try {
+            val docRef = productsRef.document()
+            val withId = product.copy(
+                id = docRef.id,
+                createdAt = System.currentTimeMillis()
+            )
+            docRef.set(withId).await()
+            Result.success(withId)
+        } catch (e: Exception) {
+            Result.failure(Exception("Could not publish listing. Please check your connection."))
+        }
+    }
 }

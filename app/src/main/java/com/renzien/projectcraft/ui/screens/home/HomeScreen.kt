@@ -70,6 +70,7 @@ fun HomeScreen(
     userFirstName: String,
     products: List<CraftProduct>,
     cartCount: Int,
+    canSwitchToSeller: Boolean,
     onSwitchToSeller: () -> Unit,
     onOpenExplore: () -> Unit,
     onProductClick: (String) -> Unit,
@@ -103,7 +104,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // 1. Greeting Header + Buyer Mode Switch Pill
+            // 1. Greeting Header + Role-Based Seller Mode Switch Pill
             item(span = { GridItemSpan(2) }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -146,28 +147,30 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(CrispWhite)
-                                .border(1.dp, PorcelainBorder, RoundedCornerShape(999.dp))
-                                .clickable(onClick = onSwitchToSeller)
-                                .padding(horizontal = 11.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SwapHoriz,
-                                contentDescription = "Switch to Seller Studio",
-                                tint = CraftTerracotta,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = "Buyer",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = EspressoObsidian
-                            )
+                        if (canSwitchToSeller) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(CrispWhite)
+                                    .border(1.dp, PorcelainBorder, RoundedCornerShape(999.dp))
+                                    .clickable(onClick = onSwitchToSeller)
+                                    .padding(horizontal = 11.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SwapHoriz,
+                                    contentDescription = "Switch to Seller Mode",
+                                    tint = CraftTerracotta,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = "Seller Mode",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EspressoObsidian
+                                )
+                            }
                         }
 
                         Box(
@@ -217,7 +220,7 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Curated Hero Banner (Soft Ice Slate fusion!)
+            // 3. Curated Hero Banner (Soft Ice Slate fusion)
             item(span = { GridItemSpan(2) }) {
                 Box(
                     modifier = Modifier
